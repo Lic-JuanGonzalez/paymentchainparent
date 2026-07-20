@@ -37,8 +37,10 @@ public class ProductRestController {
     }
     
     @GetMapping("/{id}")
-    public Product get(@PathVariable(name = "id") long id) {
-        return productRepository.findById(id).get();
+    public ResponseEntity<Product> get(@PathVariable(name = "id") long id) {
+        return productRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
     
     @PutMapping("/{id}")
