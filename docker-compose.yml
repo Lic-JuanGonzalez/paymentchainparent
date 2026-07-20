@@ -89,7 +89,7 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
-         -DKEYCLOACK_SERVER=http://keycloack_server:8080/auth/realms/
+         -DKEYCLOACK_SERVER=http://keycloack_server:8080/realms/
          -DKEYCLOACK_REAL_ID=myvgC36tmwOpoXZomraa98e7jxWmh1-CXGANZtp2-s4
     depends_on:
       - registry-discovery
@@ -163,7 +163,7 @@ services:
     volumes:
       # *.sql, *.sql.gz o *.sh; solo se ejecuta si el data directory esta vacio
       - ./dbfiles:/docker-entrypoint-initdb.d
-      - /var/lib/postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: qwerty
@@ -188,11 +188,14 @@ services:
   ##########################################################################
   keycloack_server:
     container_name: id-keycloackServer
-    image: jboss/keycloak
+    image: keycloak/keycloak:26.7.0
     restart: always
+    command: start-dev
     environment:
-      KEYCLOAK_USER: admin
-      KEYCLOAK_PASSWORD: admin
-      DB_VENDOR: H2
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
     ports:
       - 8091:8080
+
+volumes:
+  postgres_data:
