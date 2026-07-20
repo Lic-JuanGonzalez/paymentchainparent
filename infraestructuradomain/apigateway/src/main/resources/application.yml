@@ -12,6 +12,8 @@ logging:
 spring:
   application:
     name: apigateway
+  config:
+    import: optional:configserver:${CONFIG_SERVER:http://admin:qwerty@localhost:8888}
   cloud:
     gateway:
       routes:

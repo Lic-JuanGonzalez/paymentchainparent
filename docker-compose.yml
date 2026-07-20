@@ -51,8 +51,10 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DCONFIG_SERVER=http://admin:qwerty@configuration:8888
     depends_on:
       - registry-discovery
+      - configuration
     ports:
       - 8762:8762
 
@@ -70,8 +72,10 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DCONFIG_SERVER=http://admin:qwerty@configuration:8888
     depends_on:
       - registry-discovery
+      - configuration
     ports:
       - 8080:8080
 
@@ -89,10 +93,12 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DCONFIG_SERVER=http://admin:qwerty@configuration:8888
          -DKEYCLOACK_SERVER=http://keycloack_server:8080/realms/
          -DKEYCLOACK_REAL_ID=myvgC36tmwOpoXZomraa98e7jxWmh1-CXGANZtp2-s4
     depends_on:
       - registry-discovery
+      - configuration
     ports:
       - 8088:8088
 
@@ -110,6 +116,7 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DCONFIG_SERVER=http://admin:qwerty@configuration:8888
     depends_on:
       - registry-discovery
       - configuration
@@ -130,6 +137,7 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DCONFIG_SERVER=http://admin:qwerty@configuration:8888
     depends_on:
       - registry-discovery
       - configuration
@@ -148,6 +156,7 @@ services:
          -Xms256M
          -Xmx256M
          -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DCONFIG_SERVER=http://admin:qwerty@configuration:8888
     depends_on:
       - registry-discovery
       - configuration
@@ -157,7 +166,7 @@ services:
   ##########################################################################
   postgres_db:
     container_name: postgres
-    image: postgres:latest
+    image: postgres:16-alpine
     ports:
       - 3432:5432
     volumes:
