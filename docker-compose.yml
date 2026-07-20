@@ -1,0 +1,198 @@
+services:
+  # Docker Compose crea una red virtual entre los servicios; el nombre de cada
+  # servicio funciona como hostname DNS interno (ej. registry-discovery).
+  registry-discovery:
+    container_name: id-eureka
+    build:
+      context: ./infraestructuradomain/eurekaServer
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-eurekaserver:0.0.1-SNAPSHOT
+    ports:
+      - 8761:8761
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+
+  ##########################################################################
+  # configuration service
+  ##########################################################################
+  configuration:
+    container_name: id-config
+    build:
+      context: ./infraestructuradomain/configserver
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-configserver:0.0.1-SNAPSHOT
+    volumes:
+      # el configserver usa perfil "native" apuntando a esta ruta absoluta del host
+      # (ver spring.cloud.config.server.native.search-locations en application.properties)
+      - ./config-repo:/home/m3duz4/Desktop/Cursos/microservicios/paymentchainparent/config-repo:ro
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+    depends_on:
+      - registry-discovery
+    ports:
+      - 8888:8888
+
+  ##########################################################################
+  # administration service (Spring Boot Admin)
+  ##########################################################################
+  administration:
+    container_name: id-admin
+    build:
+      context: ./infraestructuradomain/adminServer
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-adminserver:0.0.1-SNAPSHOT
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+    depends_on:
+      - registry-discovery
+    ports:
+      - 8762:8762
+
+  ##########################################################################
+  # apigateway service
+  ##########################################################################
+  apigateway:
+    container_name: id-apigateway
+    build:
+      context: ./infraestructuradomain/apigateway
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-apigateway:0.0.1-SNAPSHOT
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+    depends_on:
+      - registry-discovery
+    ports:
+      - 8080:8080
+
+  ##########################################################################
+  # keycloack adapter service (BFF de autenticacion)
+  ##########################################################################
+  keycloack:
+    container_name: keycloackAdapter
+    build:
+      context: ./infraestructuradomain/keycloackAdapter
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-keycloack-adapter:0.0.1-SNAPSHOT
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+         -DKEYCLOACK_SERVER=http://keycloack_server:8080/auth/realms/
+         -DKEYCLOACK_REAL_ID=myvgC36tmwOpoXZomraa98e7jxWmh1-CXGANZtp2-s4
+    depends_on:
+      - registry-discovery
+    ports:
+      - 8088:8088
+
+  ##########################################################################
+  # product service
+  ##########################################################################
+  product-catalog:
+    container_name: bd-product-catalog
+    build:
+      context: ./businessdomain/product
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-product:0.0.1-SNAPSHOT
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+    depends_on:
+      - registry-discovery
+      - configuration
+    ports:
+      - 8083:8083
+
+  ##########################################################################
+  # customer service
+  ##########################################################################
+  customer:
+    container_name: bd-customer
+    build:
+      context: ./businessdomain/customer
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-customer:0.0.1-SNAPSHOT
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+    depends_on:
+      - registry-discovery
+      - configuration
+
+  ##########################################################################
+  # transaction service
+  ##########################################################################
+  transactions:
+    container_name: bd-transactions
+    build:
+      context: ./businessdomain/transactions
+      dockerfile: Dockerfile
+    image: paymentchain/microservice-docker-transactions:0.0.1-SNAPSHOT
+    environment:
+      - JAVA_OPTS=
+         -Xms256M
+         -Xmx256M
+         -DEUREKA_SERVER=http://registry-discovery:8761/eureka/
+    depends_on:
+      - registry-discovery
+      - configuration
+
+  ##########################################################################
+  # database service
+  ##########################################################################
+  postgres_db:
+    container_name: postgres
+    image: postgres:latest
+    ports:
+      - 3432:5432
+    volumes:
+      # *.sql, *.sql.gz o *.sh; solo se ejecuta si el data directory esta vacio
+      - ./dbfiles:/docker-entrypoint-initdb.d
+      - /var/lib/postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: qwerty
+      POSTGRES_DB: postgres
+
+  ##########################################################################
+  # pgadmin service
+  ##########################################################################
+  pgadmin4:
+    image: dpage/pgadmin4
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "admin@admin.com"
+      PGADMIN_DEFAULT_PASSWORD: "qwerty"
+    ports:
+      - 80:80
+    depends_on:
+      - postgres_db
+
+  ##########################################################################
+  # keycloack server
+  ##########################################################################
+  keycloack_server:
+    container_name: id-keycloackServer
+    image: jboss/keycloak
+    restart: always
+    environment:
+      KEYCLOAK_USER: admin
+      KEYCLOAK_PASSWORD: admin
+      DB_VENDOR: H2
+    ports:
+      - 8091:8080
