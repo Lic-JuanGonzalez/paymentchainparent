@@ -61,6 +61,11 @@ public class TransactionRestController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/transactions")
+    public ResponseEntity<List<Transaction>> getByIbanAccount(@RequestParam(name = "ibanAccount") String ibanAccount) {
+        return ResponseEntity.ok(transactionRepository.findByAccountIban(ibanAccount));
+    }
+
     @PostMapping
     public ResponseEntity<?> post(@RequestBody Transaction input) {
         if (input.getAmount() == 0) {
